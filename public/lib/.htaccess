@@ -1,0 +1,5 @@
+# Bloquear ejecución directa de PHP en lib/ (sintaxis Apache 2.2)
+<FilesMatch "\.php$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>

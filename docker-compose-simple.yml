@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # Servidor Web PHP
+  web:
+    image: php:8.2-apache
+    container_name: pos_web
+    ports:
+      - "8081:80"
+    volumes:
+      - ./public:/var/www/html
+      - ./src:/var/www/src
+      - ./config:/var/www/config
+    depends_on:
+      - db
+    networks:
+      - pos_network
+    environment:
+      - DB_HOST=db
+      - DB_NAME=pos_database
+      - DB_USER=pos_user
+      - DB_PASS=pos_password
+    command: >
+      bash -c "docker-php-ext-install mysqli pdo pdo_mysql && 
+               a2enmod rewrite && 
+               apache2-foreground"
+
+  # Base de Datos MySQL
+  db:
+    image: mysql:8.0
+    container_name: pos_db
+    ports:
+      - "3307:3307"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: pos_database
+      MYSQL_USER: pos_user
+      MYSQL_PASSWORD: pos_password
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - pos_data:/var/lib/mysql
+    networks:
+      - pos_network
+
+  # phpMyAdmin (opcional, para gestionar la BD)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: pos_phpmyadmin
+    ports:
+      - "8082:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: pos_user
+      PMA_PASSWORD: pos_password
+    depends_on:
+      - db
+    networks:
+      - pos_network
+
+networks:
+  pos_network:
+    driver: bridge
+
+volumes:
+  pos_data:
