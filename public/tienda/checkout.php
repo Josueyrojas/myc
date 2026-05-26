@@ -34,8 +34,57 @@ foreach ($items_carrito as $item) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $metodo_pago = sanitize($_POST['metodo_pago'] ?? '');
 
-    if (!in_array($metodo_pago, ['efectivo', 'tarjeta', 'transferencia'])) {
+    if (!in_array($metodo_pago, ['efectivo', 'tarjeta', 'transferencia', 'paypal'])) {
         $error = "Método de pago inválido";
+    } elseif ($metodo_pago === 'paypal') {
+        // Flujo especial para PayPal
+        try {
+            require_once '../../config/paypal.php';
+            require_once '../../includes/PayPalPaymentHandler.php';
+            
+            $pdo->beginTransaction();
+            
+            // Crear registro de orden PayPal
+            $stmt = $pdo->prepare("INSERT INTO ordenes_paypal (id_usuario, monto_total, estado, fecha_creacion) VALUES (?, ?, 'pendiente', NOW())");
+            $stmt->execute([$_SESSION['user_id'], $total]);
+            $paypalOrderId = $pdo->lastInsertId();
+            
+            // Insertar items de la orden
+            foreach ($items_carrito as $item) {
+                $stmt = $pdo->prepare("INSERT INTO orden_items_paypal (id_orden, id_producto, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?)");
+                $stmt->execute([
+                    $paypalOrderId,
+                    $item['id_producto'],
+                    $item['cantidad'],
+                    $item['precio_venta'],
+                    $item['subtotal']
+                ]);
+            }
+            
+            $pdo->commit();
+            
+            // Crear orden en PayPal
+            $paypal = new PayPalPaymentHandler();
+            $resultado = $paypal->crearOrden([
+                'amount' => $total,
+                'description' => 'Compra en MyC El Puente',
+                'order_id' => $paypalOrderId,
+                'customer_email' => $_SESSION['user_email']
+            ]);
+            
+            if ($resultado['success']) {
+                $_SESSION['paypal_order_id'] = $paypalOrderId;
+                header('Location: ' . $resultado['approve_url']);
+                exit;
+            } else {
+                $pdo->rollBack();
+                $error = $resultado['error'] ?? 'Error al procesar pago con PayPal';
+            }
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            error_log("[checkout] Error PayPal: " . $e->getMessage());
+            $error = "Error al procesar el pago con PayPal";
+        }
     } else {
         try {
             $pdo->beginTransaction();
@@ -115,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </tr>';
                     }
 
-                    $metodoPagoLabel = ['efectivo'=>'Efectivo', 'tarjeta'=>'Tarjeta', 'transferencia'=>'Transferencia'];
+                    $metodoPagoLabel = ['efectivo'=>'Efectivo', 'tarjeta'=>'Tarjeta', 'transferencia'=>'Transferencia', 'paypal'=>'PayPal'];
 
                     $contenido = '
                         <h2 style="color:#27ae60;margin-top:0;font-size:24px;">&iexcl;Compra confirmada! &#9989;</h2>
@@ -273,18 +322,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </label>
                         </div>
 
+                        <div class="form-group">
+                            <label class="form-label">
+                                <input type="radio" name="metodo_pago" value="paypal">
+                                🅿️ PayPal
+                            </label>
+                        </div>
+
                         <div style="background-color: #2c3e50; color: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
                             <div style="font-size: 14px; margin-bottom: 5px;">TOTAL A PAGAR</div>
                             <div style="font-size: 36px; font-weight: bold;">$<?php echo number_format($total, 2); ?></div>
                         </div>
 
-                        <button type="submit" class="btn btn-success" style="width: 100%; padding: 15px; font-size: 18px;">
+                        <button type="submit" class="btn btn-success" style="width: 100%; padding: 15px; font-size: 18px; cursor: pointer;">
                             ✓ Confirmar Compra
                         </button>
 
-                        <a href="carrito.php" class="btn btn-warning" style="width: 100%; margin-top: 10px; text-align: center; display: block;">
+                        <a href="carrito.php" class="btn btn-warning" style="width: 100%; margin-top: 10px; text-align: center; display: block; padding: 15px;">
                             ← Volver al Carrito
                         </a>
+
+                        <p style="font-size: 12px; color: #7f8c8d; margin-top: 15px; text-align: center;">
+                            Al seleccionar PayPal, serás redirigido al sitio seguro de PayPal para completar tu pago.
+                        </p>
                     </form>
                 </div>
             </div>

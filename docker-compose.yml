@@ -33,7 +33,9 @@ services:
       "
 
   db:
-    image: mysql:8.0
+    build:
+      context: .
+      dockerfile: Dockerfile.mysql
     container_name: pos_db
     ports:
       - "3307:3306"
@@ -43,10 +45,14 @@ services:
       MYSQL_USER: pos_user
       MYSQL_PASSWORD: pos_password
     volumes:
-      - ./app/database/init.sql:/docker-entrypoint-initdb.d/init.sql
       - pos_data:/var/lib/mysql
     networks:
       - pos_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin

@@ -1,0 +1,100 @@
+# ========================================
+# SGIVPOS - .gitignore
+# ========================================
+# Archivos que NO deben commitearse a Git
+
+# ========================================
+# CONFIGURACIÓN (Credenciales)
+# ========================================
+.env
+.env.local
+.env.*.local
+config/email.php
+config/database.php
+
+# ========================================
+# LOGS
+# ========================================
+storage/logs/*
+!storage/logs/.gitkeep
+logs/
+*.log
+
+# ========================================
+# CACHE
+# ========================================
+storage/cache/*
+!storage/cache/.gitkeep
+cache/
+.cache/
+
+# ========================================
+# UPLOADS (Archivos cargados)
+# ========================================
+storage/uploads/*
+!storage/uploads/.gitkeep
+public/uploads/*
+!public/uploads/.gitkeep
+
+# ========================================
+# TEMPORALES
+# ========================================
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ========================================
+# IDE
+# ========================================
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.netbeans/
+.project
+.settings/
+*.iml
+
+# ========================================
+# DEPENDENCIAS (si usas composer)
+# ========================================
+vendor/
+composer.lock
+
+# ========================================
+# NODE MODULES (si usas npm)
+# ========================================
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+
+# ========================================
+# DOCKER
+# ========================================
+.docker/
+docker-compose.override.yml
+
+# ========================================
+# TESTING
+# ========================================
+tests/coverage/
+.phpunit.result.cache
+coverage/
+
+# ========================================
+# SISTEMA OPERATIVO
+# ========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+desktop.ini

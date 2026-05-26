@@ -1,0 +1,10 @@
+FROM mysql:8.0
+
+# Copiar el script de inicialización
+COPY app/database/init.sql /docker-entrypoint-initdb.d/
+
+# Hacer el archivo ejecutable
+RUN chmod +x /docker-entrypoint-initdb.d/init.sql
+
+# Exposar el puerto
+EXPOSE 3306
